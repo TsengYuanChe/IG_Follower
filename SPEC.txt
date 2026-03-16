@@ -1,0 +1,495 @@
+PROJECT SPECIFICATION
+Instagram Follower Monitor Service
+
+
+1. PROJECT OVERVIEW
+
+Build a Python service that monitors new Instagram followers for a target account.
+
+The system should:
+
+1. Log into Instagram using Selenium
+2. Navigate to the followers list of a specific account
+3. Scroll the followers popup to load the most recent followers
+4. Extract follower usernames
+5. Compare them with a local SQLite database
+6. Detect new followers
+7. Send notifications via LINE Notify API
+8. Exit after execution
+
+The service will run periodically using Google Cloud Scheduler.
+
+
+--------------------------------------------------
+
+2. TARGET EXECUTION ENVIRONMENT
+
+Google Cloud Platform
+
+Components used:
+
+Cloud Run
+Cloud Scheduler
+Docker container
+
+Execution flow:
+
+Cloud Scheduler (every 5 minutes)
+        |
+        v
+Cloud Run service
+        |
+        v
+Instagram crawler
+        |
+        v
+SQLite database comparison
+        |
+        v
+LINE notification
+
+
+--------------------------------------------------
+
+3. TECHNICAL STACK
+
+Language:
+
+Python 3.11+
+
+Libraries:
+
+selenium
+requests
+python-dotenv
+
+Built-in modules:
+
+sqlite3
+logging
+time
+os
+
+
+--------------------------------------------------
+
+4. PROJECT STRUCTURE
+
+Codex must generate the following project structure:
+
+ig_follower_monitor/
+
+    crawler/
+        ig_crawler.py
+
+    database/
+        db.py
+
+    notifier/
+        line_notify.py
+
+    config/
+        settings.py
+
+    main.py
+
+    requirements.txt
+    Dockerfile
+    .env.example
+
+    README.md
+    ARCHITECTURE.md
+
+
+--------------------------------------------------
+
+5. ENVIRONMENT VARIABLES
+
+Sensitive values must be provided via environment variables.
+
+Create a file:
+
+.env.example
+
+
+Content:
+
+IG_USERNAME=
+IG_PASSWORD=
+
+TARGET_ACCOUNT=
+
+LINE_NOTIFY_TOKEN=
+
+CHROME_DRIVER_PATH=
+
+
+Variable descriptions:
+
+IG_USERNAME
+Instagram login username
+
+IG_PASSWORD
+Instagram login password
+
+TARGET_ACCOUNT
+Instagram account whose followers will be monitored
+
+LINE_NOTIFY_TOKEN
+LINE Notify API token
+
+CHROME_DRIVER_PATH
+Path to ChromeDriver executable
+
+
+--------------------------------------------------
+
+6. DATABASE DESIGN
+
+Use SQLite as an embedded database.
+
+Database file:
+
+followers.db
+
+Location:
+
+project root directory
+
+
+Table schema:
+
+CREATE TABLE followers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT UNIQUE,
+    first_seen DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+
+Database functions must include:
+
+insert_follower(username)
+
+follower_exists(username)
+
+get_total_followers()
+
+
+Database should automatically create the table if it does not exist.
+
+
+--------------------------------------------------
+
+7. INSTAGRAM CRAWLER
+
+File:
+
+crawler/ig_crawler.py
+
+
+Responsibilities:
+
+1. Launch Selenium Chrome driver
+2. Navigate to Instagram login page
+3. Log into Instagram using credentials
+4. Navigate to the target account profile page
+5. Open the followers popup
+6. Identify the scroll container
+7. Scroll the container to load more followers
+8. Extract follower usernames
+
+
+Crawler behavior rules:
+
+Followers list uses lazy loading.
+
+The crawler must scroll the popup container to load more followers.
+
+However, the crawler must NOT fetch the entire follower list.
+
+Maximum number of followers fetched per execution:
+
+100
+
+
+Crawler should stop scrolling once 100 usernames are collected.
+
+
+Function signature:
+
+get_latest_followers() -> list[str]
+
+
+Return value:
+
+A list of follower usernames ordered from newest to oldest.
+
+
+--------------------------------------------------
+
+8. NEW FOLLOWER DETECTION LOGIC
+
+File:
+
+main.py
+
+
+Workflow:
+
+followers = crawler.get_latest_followers()
+
+new_followers = []
+
+for user in followers:
+
+    if db.follower_exists(user):
+        break
+
+    db.insert_follower(user)
+
+    new_followers.append(user)
+
+
+Logic explanation:
+
+Instagram followers are ordered newest first.
+
+Once an existing follower is encountered in the database,
+the crawler stops processing.
+
+All earlier users are considered new followers.
+
+
+--------------------------------------------------
+
+9. LINE NOTIFICATION
+
+File:
+
+notifier/line_notify.py
+
+
+Use LINE Notify API.
+
+Endpoint:
+
+https://notify-api.line.me/api/notify
+
+
+HTTP method:
+
+POST
+
+
+Headers:
+
+Authorization: Bearer {LINE_NOTIFY_TOKEN}
+
+
+Message format:
+
+New Instagram Followers:
+
+user1
+user2
+user3
+
+
+If no new followers are detected,
+no notification should be sent.
+
+
+Function:
+
+send_line_notification(message: str)
+
+
+--------------------------------------------------
+
+10. EXECUTION MODEL
+
+The program runs once per execution.
+
+Execution flow:
+
+1 load environment variables
+2 initialize database
+3 start crawler
+4 fetch latest followers
+5 detect new followers
+6 send LINE notification if needed
+7 exit
+
+
+Entry point:
+
+main.py
+
+
+Run command:
+
+python main.py
+
+
+--------------------------------------------------
+
+11. GOOGLE CLOUD DEPLOYMENT
+
+The service will be deployed to Google Cloud Run.
+
+The project must include a Dockerfile.
+
+
+Docker base image:
+
+python:3.11-slim
+
+
+Dockerfile must install:
+
+Google Chrome
+ChromeDriver
+Python dependencies
+
+
+Container entry command:
+
+python main.py
+
+
+--------------------------------------------------
+
+12. CLOUD SCHEDULER
+
+Cloud Scheduler will trigger the Cloud Run service.
+
+Execution interval:
+
+Every 5 minutes.
+
+
+Cloud Scheduler should send an HTTP request to Cloud Run.
+
+Cloud Run executes the service and exits.
+
+
+--------------------------------------------------
+
+13. LOGGING
+
+The service must include logging.
+
+Log the following events:
+
+service start
+
+instagram login success
+
+followers fetched
+
+new followers detected
+
+notification sent
+
+errors
+
+
+Use Python logging module.
+
+
+--------------------------------------------------
+
+14. PERFORMANCE CONSTRAINTS
+
+The monitored Instagram account may have over 50,000 followers.
+
+The crawler must NOT crawl the entire follower list.
+
+Only the newest followers should be fetched.
+
+Maximum fetched users per execution:
+
+100
+
+
+Crawler must stop early when an existing follower is encountered.
+
+
+--------------------------------------------------
+
+15. REQUIREMENTS.TXT
+
+requirements.txt must include:
+
+selenium
+requests
+python-dotenv
+
+
+--------------------------------------------------
+
+16. README.MD
+
+Codex must generate README with the following sections:
+
+Project overview
+
+Installation
+
+Environment variables
+
+Running locally
+
+Docker usage
+
+Deployment to Google Cloud Run
+
+Cloud Scheduler setup
+
+Troubleshooting
+
+
+--------------------------------------------------
+
+17. ARCHITECTURE.MD
+
+ARCHITECTURE.md must explain:
+
+Crawler workflow
+
+Database comparison logic
+
+Notification flow
+
+Cloud Scheduler execution model
+
+Include architecture diagrams.
+
+
+--------------------------------------------------
+
+18. SECURITY REQUIREMENTS
+
+Credentials must NOT be hardcoded.
+
+All sensitive values must be loaded from environment variables.
+
+
+--------------------------------------------------
+
+19. FUTURE EXTENSIONS
+
+Design the code so that it can support future features such as:
+
+multiple Instagram accounts
+
+unfollow detection
+
+daily analytics
+
+web dashboard
+
+database migration to PostgreSQL
+
+
+END OF SPECIFICATION

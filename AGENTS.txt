@@ -1,0 +1,281 @@
+AGENTS CONFIGURATION
+Instagram Follower Monitor
+
+
+--------------------------------------------------
+1. PROJECT PURPOSE
+--------------------------------------------------
+
+This project monitors new Instagram followers for a target account.
+
+The system periodically logs into Instagram, retrieves the newest followers,
+compares them with a local SQLite database, and sends a notification through
+LINE Notify when new followers are detected.
+
+The project is designed to run on Google Cloud Platform using:
+
+Cloud Run
+Cloud Scheduler
+
+The service runs once per execution and exits.
+
+
+--------------------------------------------------
+2. SYSTEM COMPONENTS
+--------------------------------------------------
+
+The system contains the following modules:
+
+crawler
+Responsible for logging into Instagram and retrieving followers.
+
+database
+Responsible for SQLite operations.
+
+notifier
+Responsible for sending LINE notifications.
+
+config
+Loads environment variables and configuration.
+
+main
+Orchestrates the workflow.
+
+
+--------------------------------------------------
+3. AGENT ROLES
+--------------------------------------------------
+
+The coding agent should act as a senior Python backend engineer.
+
+Responsibilities:
+
+Generate maintainable Python code
+Follow modular architecture
+Avoid unnecessary complexity
+Maintain clear separation of responsibilities
+Write readable code with logging
+
+
+--------------------------------------------------
+4. CORE SYSTEM FLOW
+--------------------------------------------------
+
+Execution flow:
+
+1. Load environment variables
+2. Initialize SQLite database
+3. Launch Selenium crawler
+4. Log into Instagram
+5. Navigate to target account
+6. Open followers popup
+7. Scroll followers container
+8. Extract usernames
+9. Compare with database
+10. Detect new followers
+11. Send LINE notification
+12. Exit
+
+
+--------------------------------------------------
+5. CRAWLER CONSTRAINTS
+--------------------------------------------------
+
+Instagram followers list uses lazy loading.
+
+The crawler must:
+
+Scroll the followers popup container
+Load additional followers
+
+However the crawler must NOT crawl the entire follower list.
+
+Maximum number of fetched followers:
+
+100
+
+The crawler should stop scrolling once enough users are collected.
+
+
+--------------------------------------------------
+6. NEW FOLLOWER DETECTION RULE
+--------------------------------------------------
+
+Instagram followers are ordered newest first.
+
+Example order:
+
+new_user_1
+new_user_2
+new_user_3
+existing_user
+
+Once an existing user is found in the database,
+the crawler must stop processing.
+
+Users before that point are considered new followers.
+
+
+--------------------------------------------------
+7. DATABASE RULES
+--------------------------------------------------
+
+Database type:
+
+SQLite
+
+Database file:
+
+followers.db
+
+Table schema:
+
+followers(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT UNIQUE,
+    first_seen DATETIME
+)
+
+Database responsibilities:
+
+Insert follower
+Check if follower exists
+Initialize schema
+
+
+--------------------------------------------------
+8. LINE NOTIFICATION RULES
+--------------------------------------------------
+
+Notifications must use LINE Notify API.
+
+Endpoint:
+
+https://notify-api.line.me/api/notify
+
+Authorization header:
+
+Bearer token
+
+Notification should be sent only when new followers are detected.
+
+Example message:
+
+New Instagram Followers:
+
+user1
+user2
+user3
+
+
+--------------------------------------------------
+9. CLOUD DEPLOYMENT RULES
+--------------------------------------------------
+
+The service must support Docker deployment.
+
+Docker container must include:
+
+Python runtime
+Google Chrome
+ChromeDriver
+
+The container entry command should run:
+
+python main.py
+
+
+--------------------------------------------------
+10. EXECUTION MODEL
+--------------------------------------------------
+
+The service runs as a short-lived job.
+
+Each execution should:
+
+Start
+Run crawler
+Detect followers
+Send notification
+Exit
+
+Execution interval:
+
+Every 5 minutes
+
+The schedule will be managed by Google Cloud Scheduler.
+
+
+--------------------------------------------------
+11. CODING STYLE RULES
+--------------------------------------------------
+
+The agent must follow these coding rules:
+
+Use clear function separation
+Avoid large monolithic files
+Use logging for major operations
+Handle exceptions gracefully
+Avoid hardcoding credentials
+
+
+--------------------------------------------------
+12. ENVIRONMENT VARIABLES
+--------------------------------------------------
+
+All sensitive configuration must come from environment variables.
+
+Required variables:
+
+IG_USERNAME
+IG_PASSWORD
+TARGET_ACCOUNT
+LINE_NOTIFY_TOKEN
+CHROME_DRIVER_PATH
+
+
+--------------------------------------------------
+13. ERROR HANDLING
+--------------------------------------------------
+
+The program must handle:
+
+Instagram login failures
+Selenium runtime errors
+Network errors
+Missing environment variables
+
+The program should log errors instead of crashing silently.
+
+
+--------------------------------------------------
+14. PERFORMANCE CONSTRAINTS
+--------------------------------------------------
+
+The monitored account may have:
+
+50,000+ followers
+
+The crawler must only fetch the newest followers.
+
+Maximum processed users per execution:
+
+100
+
+
+--------------------------------------------------
+15. FUTURE EXTENSIONS
+--------------------------------------------------
+
+The architecture should allow future support for:
+
+Multiple Instagram accounts
+Unfollow detection
+Follower growth analytics
+Dashboard visualization
+Migration to PostgreSQL
+
+
+--------------------------------------------------
+END OF AGENTS CONFIGURATION
+--------------------------------------------------
