@@ -25,6 +25,7 @@ def main() -> int:
         print("Missing required environment variables:", ", ".join(missing))
         return 1
 
+    print(f"IG_HEADLESS={settings.ig_headless}")
     followers = get_latest_followers()
     if not followers:
         print("No followers fetched. Check credentials, target account, and Chrome/ChromeDriver setup.")
